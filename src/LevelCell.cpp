@@ -1,3 +1,4 @@
+
 #include <Geode/Bindings.hpp>
 #include <Geode/modify/LevelCell.hpp>
 #include "ListManager.h"
@@ -7,11 +8,10 @@ using namespace geode::prelude;
 
 class $modify(LevelCell) {
 
-    // use m_mainLayer as parent
     void loadCustomLevelCell() {
         LevelCell::loadCustomLevelCell();
 
-        if (ListManager::demonIDList.size() == 0) {
+        if (ListManager::demonIDList.empty()) {
             return;
         }
 
@@ -26,21 +26,22 @@ class $modify(LevelCell) {
 
         CCSprite* originalIcon = nullptr;
 
-        CCObject* obj;
-        CCARRAY_FOREACH(m_mainLayer->getChildren(), obj) {
-            if (CCNode* newObj = dynamic_cast<CCNode*>(obj)) {
-                if (newObj->getZOrder() == 2) {
-                    newObj->setID("grd-demon-icon-layer");
-                    CCObject* obj2;
-                    CCARRAY_FOREACH(newObj->getChildren(), obj2) {
-                        if (CCSprite* newObj2 = dynamic_cast<CCSprite*>(obj2)) {
-                            if (newObj2->getZOrder() == 3) {
-                                originalIcon = newObj2;
-                                break;
-                            }
+        for (auto* newObj : CCArrayExt<CCNode*>(m_mainLayer->getChildren())) {
+            if (newObj->getZOrder() == 2) {
+                newObj->setID("grd-demon-icon-layer");
+
+                for (auto* child : CCArrayExt<CCNode*>(newObj->getChildren())) {
+                    if (auto* sprite = typeinfo_cast<CCSprite*>(child)) {
+                        if (sprite->getZOrder() == 3) {
+                            originalIcon = sprite;
+                            break;
                         }
                     }
                 }
+            }
+
+            if (originalIcon != nullptr) {
+                break;
             }
         }
 
@@ -49,29 +50,46 @@ class $modify(LevelCell) {
         }
 
         CCSprite* newIcon = ListManager::getSpriteFromPosition(aredlPos, false);
-        //CCSprite* newIcon = CCSprite::createWithSpriteFrameName("GrD_demon0.png"_spr);
+        if (newIcon == nullptr) {
+            return;
+        }
+
         auto layer = m_mainLayer->getChildByID("grd-demon-icon-layer");
+        if (layer == nullptr) {
+            return;
+        }
 
         auto newPos = originalIcon->getPosition();
-        newIcon->setPosition(originalIcon->getPosition());
-        newIcon->setZOrder(originalIcon->getZOrder()+25);
-        
-        CCObject* clearObj;
-        CCARRAY_FOREACH(originalIcon->getChildren(), clearObj) {
-            if (CCSprite* newObj = dynamic_cast<CCSprite*>(clearObj)) {
-                if (newObj->getTag() == 69420) {
-                    newObj->removeFromParentAndCleanup(true);
+
+        newIcon->setPosition(newPos);
+        newIcon->setZOrder(originalIcon->getZOrder() + 25);
+
+        std::vector<CCSprite*> toRemove;
+
+        for (auto* child : CCArrayExt<CCNode*>(originalIcon->getChildren())) {
+            if (auto* sprite = typeinfo_cast<CCSprite*>(child)) {
+                if (sprite->getTag() == 69420) {
+                    toRemove.push_back(sprite);
                 }
             }
         }
 
-        CCObject* iconObj;
-        CCARRAY_FOREACH(originalIcon->getChildren(), iconObj) {
-            if (CCSprite* newObj = dynamic_cast<CCSprite*>(iconObj)) {
-                newObj->setTag(69420);
-                layer->addChild(newObj);
-                newObj->setPosition(newPos);
+        for (auto* sprite : toRemove) {
+            sprite->removeFromParentAndCleanup(true);
+        }
+
+        std::vector<CCSprite*> iconsToMove;
+
+        for (auto* child : CCArrayExt<CCNode*>(originalIcon->getChildren())) {
+            if (auto* sprite = typeinfo_cast<CCSprite*>(child)) {
+                iconsToMove.push_back(sprite);
             }
+        }
+
+        for (auto* sprite : iconsToMove) {
+            sprite->setTag(69420);
+            layer->addChild(sprite);
+            sprite->setPosition(newPos);
         }
 
         originalIcon->setVisible(false);
