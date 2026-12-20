@@ -1,38 +1,57 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/utils/web.hpp>
+#include <Geode/utils/async.hpp>
 #include "ListManager.h"
 
 using namespace geode::prelude;
 
 class $modify(MenuLayer) {
+    struct Fields {
+        async::TaskHolder<web::WebResponse> m_request;
+    };
+
     bool init() {
         if (!MenuLayer::init()) return false;
         if (ListManager::firstTimeOpen) return true;
 
-        web::AsyncWebRequest()
-            .fetch("https://api.aredl.net/api/aredl/list")
-            .text()
-            .then([](std::string const& str) {
-                if (str.empty() || str == "-1") {
+        auto request = web::WebRequest();
+        m_fields->m_request.spawn(
+            "Grandpa Demon AREDL list",
+            request.get("https://api.aredl.net/api/aredl/list"),
+            [](web::WebResponse response) {
+                if (!response.ok()) {
                     ListManager::firstTimeOpen = true;
                     ListManager::filterType = -2;
-                    FLAlertLayer::create("Grandpa Demon",
-                        "Could not load data from AREDL. Please restart the game and try again.",
-                        "OK")->show();
+                    FLAlertLayer::create(
+                        "Grandpa Demon",
+                        "Could not load data from AREDL (HTTP " +
+                            std::to_string(response.code()) +
+                            "). Please restart the game and try again.",
+                        "OK"
+                    )->show();
                     return;
                 }
-                ListManager::parseRequestString(str);
+
+                auto bodyResult = response.string();
+                if (!bodyResult.isOk() || bodyResult.unwrap().empty() ||
+                    bodyResult.unwrap() == "-1") {
+                    ListManager::firstTimeOpen = true;
+                    ListManager::filterType = -2;
+                    FLAlertLayer::create(
+                        "Grandpa Demon",
+                        "ARED L returned an empty or invalid response. Please restart the game and try again.",
+                        "OK"
+                    )->show();
+                    return;
+                }
+
+                ListManager::parseRequestString(bodyResult.unwrap());
                 ListManager::firstTimeOpen = true;
                 ListManager::filterType = -1;
-            })
-            .expect([](std::string const& error) {
-                ListManager::firstTimeOpen = true;
-                ListManager::filterType = -2;
-                FLAlertLayer::create("Grandpa Demon",
-                    "Could not load data from AREDL.\n" + error,
-                    "OK")->show();
-            });
+            }
+        );
+
         return true;
     }
 };
