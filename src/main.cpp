@@ -34,19 +34,30 @@ class $modify(MenuLayer) {
                 }
 
                 auto bodyResult = response.string();
-                if (!bodyResult.isOk() || bodyResult.unwrap().empty() ||
-                    bodyResult.unwrap() == "-1") {
+                if (!bodyResult.isOk()) {
                     ListManager::firstTimeOpen = true;
                     ListManager::filterType = -2;
                     FLAlertLayer::create(
                         "Grandpa Demon",
-                        "ARED L returned an empty or invalid response. Please restart the game and try again.",
+                        "Could not read the AREDL response. Please restart the game and try again.",
                         "OK"
                     )->show();
                     return;
                 }
 
-                ListManager::parseRequestString(bodyResult.unwrap());
+                auto body = bodyResult.unwrap();
+                if (body.empty() || body == "-1") {
+                    ListManager::firstTimeOpen = true;
+                    ListManager::filterType = -2;
+                    FLAlertLayer::create(
+                        "Grandpa Demon",
+                        "AREDL returned an empty or invalid response. Please restart the game and try again.",
+                        "OK"
+                    )->show();
+                    return;
+                }
+
+                ListManager::parseRequestString(body);
                 ListManager::firstTimeOpen = true;
                 ListManager::filterType = -1;
             }
