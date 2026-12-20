@@ -65,6 +65,7 @@ class EffectsManager {
                 }
             }
 
+            if (!bg) return;
             bg->setZOrder(-10);
             bg->setColor({75, 75, 0});
 
@@ -209,6 +210,7 @@ class EffectsManager {
                 }
             }
 
+            if (!bg) return;
             bg->setZOrder(-10);
             bg->setColor({ 65, 41, 142 });
 
@@ -292,6 +294,7 @@ class EffectsManager {
                 }
             }
 
+            if (!bg) return;
             bg->setZOrder(-10);
             bg->setColor({ 207, 112, 254 });
 
