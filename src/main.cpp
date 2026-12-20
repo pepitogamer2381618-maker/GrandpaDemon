@@ -18,16 +18,16 @@ class $modify(MenuLayer) {
         auto request = web::WebRequest();
         m_fields->m_request.spawn(
             "Grandpa Demon AREDL list",
-            request.get("https://api.aredl.net/api/aredl/list"),
+            request.get("https://api.aredl.net/v2/api/aredl/levels"),
             [](web::WebResponse response) {
                 if (!response.ok()) {
                     ListManager::firstTimeOpen = true;
                     ListManager::filterType = -2;
                     FLAlertLayer::create(
                         "Grandpa Demon",
-                        "Could not load data from AREDL (HTTP " +
+                        "Could not load data from AREDL API v2 (HTTP " +
                             std::to_string(response.code()) +
-                            "). Please restart the game and try again.",
+                            "). Please check your connection and restart the game.",
                         "OK"
                     )->show();
                     return;
@@ -46,18 +46,19 @@ class $modify(MenuLayer) {
                 }
 
                 auto body = bodyResult.unwrap();
-                if (body.empty() || body == "-1") {
+                if (body.empty() || body == "-1" ||
+                    !ListManager::parseRequestString(body) ||
+                    ListManager::demonIDList.empty()) {
                     ListManager::firstTimeOpen = true;
                     ListManager::filterType = -2;
                     FLAlertLayer::create(
                         "Grandpa Demon",
-                        "AREDL returned an empty or invalid response. Please restart the game and try again.",
+                        "AREDL returned an empty or invalid level list. Please restart the game and try again.",
                         "OK"
                     )->show();
                     return;
                 }
 
-                ListManager::parseRequestString(body);
                 ListManager::firstTimeOpen = true;
                 ListManager::filterType = -1;
             }
