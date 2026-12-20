@@ -16,6 +16,8 @@ class $modify(MenuLayer) {
         if (ListManager::firstTimeOpen) return true;
 
         auto request = web::WebRequest();
+        request.userAgent("GrandpaDemon/1.0 (Geometry Dash Geode mod)");
+
         m_fields->m_request.spawn(
             "Grandpa Demon AREDL list",
             request.get("https://api.aredl.net/v2/api/aredl/levels"),
@@ -25,7 +27,7 @@ class $modify(MenuLayer) {
                     ListManager::filterType = -2;
                     FLAlertLayer::create(
                         "Grandpa Demon",
-                        "Could not load data from AREDL API v2 (HTTP " +
+                        "AREDL API v2 rejected the request (HTTP " +
                             std::to_string(response.code()) +
                             "). Please check your connection and restart the game.",
                         "OK"
