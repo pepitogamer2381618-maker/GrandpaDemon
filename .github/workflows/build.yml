@@ -1,4 +1,4 @@
-name: Build Android64
+name: Build Grandpa Demon Android64
 
 on:
   workflow_dispatch:
@@ -11,25 +11,23 @@ permissions:
 
 jobs:
   build:
+    name: Compile Geode mod (Android64)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
 
-      - name: Build the mod
+      - name: Build Android64 package
+        id: build
         uses: geode-sdk/build-geode-mod@main
         with:
           sdk: v5.11.2
           target: Android64
 
-      - name: Collect package
-        shell: bash
-        run: |
-          mkdir -p output
-          find build -type f -name '*.geode' -exec cp '{}' output/ \\;
-          test -n "$(find output -type f -name '*.geode' -print -quit)"
-
-      - uses: actions/upload-artifact@v4
+      - name: Upload .geode package
+        uses: actions/upload-artifact@v4
         with:
-          name: grandpademon-android64
+          name: grandpa-demon-android64
           path: output/*.geode
           if-no-files-found: error
+          retention-days: 14
