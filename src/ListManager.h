@@ -1,8 +1,10 @@
-
 #ifndef LISTMANAGER_H
 #define LISTMANAGER_H
+
 #include <vector>
 #include <string>
+#include <cctype>
+#include <stdexcept>
 
 using namespace geode::prelude;
 
@@ -13,18 +15,37 @@ class ListManager {
         inline static int filterType;
         inline static bool isSupremeSearching;
 
-        inline static void parseRequestString(std::string str) {
-            size_t isFound = str.find("_id");
+        inline static bool parseRequestString(const std::string& str) {
+            demonIDList.clear();
 
-            while (isFound != std::string::npos) {
-                str = str.substr(isFound + 5);
-                size_t findBracket = str.find("}");
+            size_t searchFrom = 0;
+            const std::string key = "\"level_id\"";
 
-                int id = stoi(str.substr(0, findBracket));
-                demonIDList.push_back(id);
+            while (true) {
+                size_t keyPos = str.find(key, searchFrom);
+                if (keyPos == std::string::npos) break;
 
-                isFound = str.find("_id");
+                size_t colonPos = str.find(':', keyPos + key.size());
+                if (colonPos == std::string::npos) return false;
+
+                size_t valuePos = colonPos + 1;
+                while (valuePos < str.size() &&
+                       std::isspace(static_cast<unsigned char>(str[valuePos]))) {
+                    ++valuePos;
+                }
+
+                try {
+                    size_t parsedLength = 0;
+                    int id = std::stoi(str.substr(valuePos), &parsedLength);
+                    if (parsedLength == 0 || id <= 0) return false;
+                    demonIDList.push_back(id);
+                    searchFrom = valuePos + parsedLength;
+                } catch (const std::exception&) {
+                    return false;
+                }
             }
+
+            return !demonIDList.empty();
         }
 
         inline static int getPositionOfID(int id) {
