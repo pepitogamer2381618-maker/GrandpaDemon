@@ -20,7 +20,7 @@ class $modify(GrdDemonFilterSelectLayer, DemonFilterSelectLayer) {
 
     bool init() {
         
-        DemonFilterSelectLayer::init();
+        if (!DemonFilterSelectLayer::init()) return false;
 
         if (ListManager::demonIDList.empty()) {
             return true;
@@ -29,19 +29,19 @@ class $modify(GrdDemonFilterSelectLayer, DemonFilterSelectLayer) {
         handleTouchPriority(this);
         CCLayer* layer = nullptr;
 
-        CCObject* layerObj;
-        CCARRAY_FOREACH(this->getChildren(), layerObj) {
-            if (auto newObj = static_cast<CCLayer*>(layerObj)) {
+        for (auto layerObj : CCArrayExt<CCNode*>(this->getChildren())) {
+            if (auto newObj = dynamic_cast<CCLayer*>(layerObj)) {
                 layer = newObj;
             }
         }
+
+        if (!layer) return true;
 
         CCScale9Sprite* s9spr = nullptr;
         CCLabelBMFont* label = nullptr;
         CCMenu* menu = nullptr;
         
-        CCObject* obj;
-        CCARRAY_FOREACH(layer->getChildren(), obj) {
+        for (auto obj : CCArrayExt<CCNode*>(layer->getChildren())) {
             if (auto newObj = dynamic_cast<CCScale9Sprite*>(obj)) {
                 s9spr = newObj;
             } else if (auto newObj2 = dynamic_cast<CCLabelBMFont*>(obj)) {
@@ -54,8 +54,7 @@ class $modify(GrdDemonFilterSelectLayer, DemonFilterSelectLayer) {
 
         // Find OK Button
         CCMenuItemSpriteExtra* okButton = nullptr;
-        CCObject* obj_ok;
-        CCARRAY_FOREACH(menu->getChildren(), obj_ok) {
+        for (auto obj_ok : CCArrayExt<CCNode*>(menu->getChildren())) {
             if (auto newObj = dynamic_cast<CCMenuItemSpriteExtra*>(obj_ok)) {
                 if (newObj->getPositionY() < 0) {
                     okButton = newObj;
@@ -63,6 +62,8 @@ class $modify(GrdDemonFilterSelectLayer, DemonFilterSelectLayer) {
                 }
             }
         }
+
+        if (!s9spr || !label || !menu || !okButton) return true;
 
         auto csize = s9spr->getContentSize();
         s9spr->setContentSize({csize.width, csize.height * 1.5f});
